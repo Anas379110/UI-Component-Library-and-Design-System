@@ -1,7 +1,7 @@
 # Reusable UI Component Library & Design System
 **Reusable UI Component Library & Design System** · Category: Frontend
 
-> Private client work — the source code is not public.
+> The source code is not published in this repository.
 
 ## Project Overview
 More than 60 accessible React components published as an npm package with Storybook.
