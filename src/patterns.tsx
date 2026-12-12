@@ -36,3 +36,27 @@ export function PasswordField({label,showLabel,hideLabel,...props}:{label:string
 export function FieldSet({legend,children,...props}:{legend:string}&ComponentPropsWithoutRef<'fieldset'>){return <fieldset {...props} className={`fu-fieldset ${props.className??''}`.trim()}><legend>{legend}</legend>{children}</fieldset>}
 export function LoadingIndicator({label}:{label:string}){return <span className="fu-loading" role="status"><i aria-hidden="true"/>{label}</span>}
 export function CalloutLink({title,description,href}:{title:string;description:string;href:string}){const id=useId();return <div className="fu-callout-link"><a href={href} aria-describedby={id}>{title}</a><p id={id}>{description}</p></div>}
+
+export function ErrorSummary({id,title,items}:{id?:string;title:string;items:readonly {target:string;message:string}[]}){
+  const heading=useId();
+  if(items.length===0)return null;
+  return <section id={id} className="fu-error-summary" aria-labelledby={heading} tabIndex={-1}>
+    <h2 id={heading}>{title}</h2>
+    <ul>{items.map(({target,message})=><li key={target}><a href={`#${encodeURIComponent(target)}`} onClick={e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      const field=e.currentTarget.ownerDocument.getElementById(target);
+      if(field){field.focus();if(e.currentTarget.ownerDocument.activeElement===field)e.preventDefault();}
+    }}>{message}</a></li>)}</ul>
+  </section>;
+}
+export function InlineError({id,children}:{id:string;children:ReactNode}){
+  return <p id={id} className="fu-inline-error">{children}</p>;
+}
+export function StepIndicator({label,steps,current}:{label:string;steps:readonly {id:string;name:string;status?:string}[];current:string}){
+  return <ol aria-label={label} className="fu-steps">{steps.map(({id,name,status},i)=><li key={id} aria-current={id===current?'step':undefined}>
+    <span className="fu-step-number" aria-hidden="true"><bdi>{i+1}</bdi></span><span>{name}{status&&<small>{status}</small>}</span>
+  </li>)}</ol>;
+}
+export function FormActions({children,...props}:ComponentPropsWithoutRef<'div'>){
+  return <div {...props} className={`fu-form-actions ${props.className??''}`.trim()}>{children}</div>;
+}
