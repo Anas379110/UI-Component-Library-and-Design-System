@@ -1,6 +1,6 @@
 import {render,screen,within,fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink} from '../src/patterns';
+import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions} from '../src/patterns';
 test('breadcrumbs link to ancestors and identify the current page',()=>{render(<Breadcrumbs label="Trail" items={[{text:'Home',href:'/'},{text:'Library',href:'/lib'}]}/>);const n=screen.getByRole('navigation',{name:'Trail'});expect(within(n).getByRole('link',{name:'Home'})).toHaveAttribute('href','/');expect(within(n).getByText('Library')).toHaveAttribute('aria-current','page');});
 test('table exposes headers, caption and data in a keyboard-scrollable region',()=>{render(<DataTable caption="Tokens" columns={['Name','Value']} rows={[["Color","Green"],["Size"]]}/>);expect(screen.getByRole('region',{name:'Tokens'})).toHaveAttribute('tabindex','0');const t=screen.getByRole('table',{name:'Tokens'});expect(within(t).getAllByRole('columnheader')).toHaveLength(2);expect(within(t).getByRole('cell',{name:'Green'})).toBeVisible();expect(within(t).getAllByRole('cell')).toHaveLength(4);});
 test('empty state, labeled avatars and divider and actionless tags',()=>{render(<><EmptyState title="None"/><EmptyState title="Other" action={<button>Filter</button>}>Choose filters</EmptyState><Avatar name="Lina" initials="LN"/><Divider label="Break"/><Tag>Readonly</Tag><Tag onRemove={jest.fn()}>Unnamed</Tag></>);expect(screen.getByRole('heading',{name:'None'})).toBeVisible();expect(screen.getByRole('button',{name:'Filter'})).toBeVisible();expect(screen.getByRole('img',{name:'Lina'})).toHaveTextContent('LN');expect(screen.getByRole('separator',{name:'Break'})).toBeVisible();expect(screen.queryByText('×')).not.toBeInTheDocument();});
@@ -19,3 +19,32 @@ test('file field reports native selection without uploads and exposes merged hel
 test('description block, list and key hints expose names and native semantics',()=>{render(<DescriptionBlock title="Help"><TextList label="Steps" items={[{id:'a',text:'Choose a file'}]}/><KeyHints label="Save shortcut" keys={['Ctrl','S']}/></DescriptionBlock>);expect(within(screen.getByRole('region',{name:'Help'})).getByRole('list',{name:'Steps'})).toHaveTextContent('Choose a file');const keys=screen.getByRole('group',{name:'Save shortcut'});expect(keys).toHaveAttribute('dir','ltr');expect(within(keys).getByText('Ctrl').tagName).toBe('KBD');});
 test('password is masked by default and toggles without submitting the form',async()=>{const submit=jest.fn(e=>e.preventDefault());render(<form onSubmit={submit}><PasswordField label="Password" showLabel="Show password" hideLabel="Hide password" defaultValue="local-fixture"/></form>);const input=screen.getByLabelText('Password',{exact:true});expect(input).toHaveAttribute('type','password');await userEvent.click(screen.getByRole('button',{name:'Show password'}));expect(input).toHaveAttribute('type','text');await userEvent.click(screen.getByRole('button',{name:'Hide password'}));expect(input).toHaveAttribute('type','password');expect(submit).not.toHaveBeenCalled();});
 test('fieldset, loading state and callout expose meaningful names and descriptions',()=>{render(<><FieldSet legend="Settings" disabled><input aria-label="Name"/></FieldSet><LoadingIndicator label="Loading settings"/><CalloutLink title="Read guide" description="Keyboard details" href="#guide"/></>);expect(within(screen.getByRole('group',{name:'Settings'})).getByRole('textbox')).toBeDisabled();expect(screen.getByRole('status')).toHaveTextContent('Loading settings');expect(screen.getByRole('link',{name:'Read guide'})).toHaveAccessibleDescription('Keyboard details');});
+
+test('error summary hides when empty and links to the invalid field without form submission',async()=>{
+  const submit=jest.fn(e=>e.preventDefault());
+  const {rerender}=render(<ErrorSummary title="Check the form" items={[]}/>);
+  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  rerender(<form onSubmit={submit}>
+    <ErrorSummary title="Check the form" items={[{target:'input:email',message:'Enter an email'}]}/>
+    <input aria-label="Email" id="input:email" aria-invalid="true" aria-describedby="email-error"/>
+    <InlineError id="email-error">Enter an email</InlineError>
+    <FormActions><button type="submit">Submit</button></FormActions>
+  </form>);
+  const link=within(screen.getByRole('region',{name:'Check the form'})).getByRole('link',{name:'Enter an email'});
+  expect(link).toHaveAttribute('href','#input%3Aemail');
+  link.focus();await userEvent.keyboard('{Enter}');
+  const field=screen.getByRole('textbox',{name:'Email'});
+  expect(field).toHaveFocus();expect(field).toHaveAccessibleDescription('Enter an email');
+  expect(submit).not.toHaveBeenCalled();
+});
+
+test('step indicator exposes exactly one current step and action buttons keep their order',async()=>{
+  const done=jest.fn();
+  render(<><StepIndicator label="Profile steps" current="verify" steps={[{id:'contact',name:'Contact',status:'Complete'},{id:'verify',name:'Review'},{id:'finish',name:'Done'}]}/><FormActions className="fixture"><button onClick={done}>Save</button><button>Reset</button></FormActions></>);
+  const steps=within(screen.getByRole('list',{name:'Profile steps'})).getAllByRole('listitem');
+  expect(steps.filter(x=>x.getAttribute('aria-current')==='step')).toEqual([steps[1]]);
+  expect(steps[0]).toHaveTextContent('Complete');
+  await userEvent.tab();expect(screen.getByRole('button',{name:'Save'})).toHaveFocus();
+  await userEvent.keyboard('{Enter}');expect(done).toHaveBeenCalledTimes(1);
+  await userEvent.tab();expect(screen.getByRole('button',{name:'Reset'})).toHaveFocus();
+});
