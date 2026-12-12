@@ -97,3 +97,19 @@ export function DateField({label,...props}:{label:string}&Omit<ComponentPropsWit
   const uid=useId(),id=props.id??uid;
   return <div className="fu-field"><label htmlFor={id}>{label}</label><input {...props} id={id} type="date"/></div>;
 }
+
+export function CountedTextArea({label,maxLength,formatCount,value,onChange,...props}:{label:string;maxLength:number;formatCount:(count:number,limit:number)=>string;value:string;onChange:(value:string)=>void}&Omit<ComponentPropsWithoutRef<'textarea'>,'maxLength'|'value'|'defaultValue'|'onChange'>){
+  const generated=useId(),id=props.id??generated;
+  const desc=[`${id}-count`,props['aria-describedby']].filter(Boolean).join(' ');
+  return <div className="fu-field"><label htmlFor={id}>{label}</label><textarea {...props} id={id} aria-describedby={desc} maxLength={maxLength} value={value} onChange={e=>onChange(e.currentTarget.value)}/><small id={`${id}-count`}>{formatCount(value.length,maxLength)}</small></div>;
+}
+export function ToggleButton({pressed,children,onToggle,...props}:{pressed:boolean;onToggle:(pressed:boolean)=>void}&Omit<ComponentPropsWithoutRef<'button'>,'type'|'aria-pressed'|'onClick'>){
+  return <button {...props} type="button" aria-pressed={pressed} className={`fu-button fu-toggle-button ${props.className??''}`.trim()} onClick={()=>onToggle(!pressed)}>{children}</button>;
+}
+export function ChipList({label,items}:{label:string;items:readonly {id:string;text:string}[]}){
+  return <ul className="fu-chip-list" aria-label={label}>{items.map(({id,text})=><li key={id}><BadgeChip>{text}</BadgeChip></li>)}</ul>;
+}
+function BadgeChip({children}:{children:ReactNode}){return <span className="fu-badge">{children}</span>;}
+export function QuoteBlock({children,source,href}:{children:ReactNode;source:string;href?:string}){
+  return <figure className="fu-quote"><blockquote cite={href}>{children}</blockquote><figcaption>{href?<a href={href}>{source}</a>:source}</figcaption></figure>;
+}
