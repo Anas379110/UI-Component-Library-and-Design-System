@@ -60,3 +60,21 @@ export function StepIndicator({label,steps,current}:{label:string;steps:readonly
 export function FormActions({children,...props}:ComponentPropsWithoutRef<'div'>){
   return <div {...props} className={`fu-form-actions ${props.className??''}`.trim()}>{children}</div>;
 }
+
+export function SearchField({label,...props}:{label:string}&Omit<ComponentPropsWithoutRef<'input'>,'type'>){
+  const uid=useId(),id=props.id??uid;
+  return <div className="fu-field"><label htmlFor={id}>{label}</label><input {...props} type="search" id={id}/></div>;
+}
+export function ResultCount({children}:{children:ReactNode}){
+  return <p className="fu-result-count" role="status" aria-atomic="true">{children}</p>;
+}
+export function ResourceGrid({label,children}:{label:string;children:ReactNode}){
+  return <ul aria-label={label} className="fu-resource-grid">{children}</ul>;
+}
+export function ResourceCard({title,description,href,detail,headingLevel=3}:{title:string;description:string;href:string;detail?:ReactNode;headingLevel?:2|3|4|5|6}){
+  const summary=useId(),Heading=`h${headingLevel}` as const;
+  return <li className="fu-resource-card"><Heading><a href={href} aria-describedby={summary}>{title}</a></Heading><p id={summary}>{description}</p>{detail&&<div>{detail}</div>}</li>;
+}
+export function MetadataList({label,items}:{label:string;items:readonly {id:string;name:string;value:string}[]}){
+  return <dl aria-label={label} className="fu-resource-metadata">{items.map(({id,name,value})=><div key={id}><dt>{name}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>;
+}
