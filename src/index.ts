@@ -5,3 +5,4 @@ export {ButtonGroup,StatCard,Timeline,StatusMessage} from './patterns.js';
 export {Accordion,Banner,Figure} from './patterns.js';
 export {TextList,KeyHints,FileField,DescriptionBlock} from './patterns.js';
 export {PasswordField,FieldSet,LoadingIndicator,CalloutLink} from './patterns.js';
+export {ErrorSummary,InlineError,StepIndicator,FormActions} from './patterns.js';
