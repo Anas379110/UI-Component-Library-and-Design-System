@@ -13,7 +13,15 @@ jobs:
           set -euo pipefail
           docker run -d --name field-ui -p 127.0.0.1:8765:8080 field-ui
           trap 'docker logs field-ui; docker rm -f field-ui' EXIT
-          curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:8765/index.json -o /tmp/stories.json
+          ready=false
+          for attempt in $(seq 1 25); do
+            if curl --fail --silent --show-error --max-time 3 http://127.0.0.1:8765/index.json -o /tmp/stories.json; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true
           jq -e '.entries | has("field-ui-library--arabic")' /tmp/stories.json
           curl --fail --silent http://127.0.0.1:8765/iframe.html -o /tmp/iframe.html
           test -s /tmp/iframe.html
