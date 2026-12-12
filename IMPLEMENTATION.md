@@ -1,7 +1,27 @@
 # Field UI implementation
 
-This branch contains 61 exported React components. Storybook includes English and Arabic layouts and light and dark themes. CSS custom properties are scoped by the theme wrapper. TypeScript emits native ESM and declaration files. Consumers import the package's CSS separately. The package is private and has not been published to npm.
+The development branch contains 61 named React component exports. Storybook includes English and Arabic layouts and light and dark themes. TypeScript emits native ESM and declarations. The package is private and has not been published to npm.
 
-Run `npm ci`, `npm run build`, `npm run coverage`, then `npm run build:storybook`. Docker serves the generated Storybook. Build and test results apply to the current branch, not the original project's target of more than 60 components or a full accessibility audit.
+## Try a local build
 
-The validation story shows how to connect an error summary to invalid fields. Move focus to the summary after a rejected submit, and pair each field's `aria-invalid` with `aria-describedby` pointing to its inline error. `StepIndicator` shows progress; it does not perform navigation. `FormActions` groups controls without changing their native keyboard order.
+Run `npm ci`, `npm run build`, `npm run coverage`, and `npm run build:storybook`. Docker serves the generated Storybook. The published registry and a hosted Storybook are not configured by these commands. For local consumption, build and use `npm pack`; it does not publish the package. Import the CSS subpath explicitly:
+
+```tsx
+import { Theme, Tabs } from '@anas379110/field-ui';
+import '@anas379110/field-ui/theme.css';
+
+<Theme mode="dark" lang="ar" dir="rtl">
+  <Tabs label="الأقسام" dir="rtl" items={[
+    { id: 'overview', label: 'نظرة عامة', content: 'ملخص' },
+    { id: 'details', label: 'التفاصيل', content: 'معلومات إضافية' },
+  ]} />
+</Theme>
+```
+
+`Theme` scopes the CSS properties and sets text direction and language for its descendants. Also pass that direction to `Tabs` so keyboard arrows match the reading direction. Set direction on your own portal roots when they render outside the theme wrapper. Browser-native date field formatting follows the browser's locale; setting the wrapper language does not force the date control's display format.
+
+## Form and keyboard behavior
+
+The validation story shows how to connect an error summary to invalid fields. Move focus to the summary after a rejected submit, and pair each field's `aria-invalid` with `aria-describedby` pointing to its inline error. `StepIndicator` shows progress but does not navigate. `FormActions` groups controls without changing their native keyboard order. `CountedTextArea` counts text using the same units as native `maxLength`, so some emoji count as more than one unit.
+
+Coverage measures the files exercised by Jest, not accessibility conformance. Browser snapshots and automated rule checks cover sampled stories only; test with your target devices, browsers, and assistive technologies before relying on a component in production.
