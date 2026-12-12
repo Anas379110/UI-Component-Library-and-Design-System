@@ -12,7 +12,9 @@ try{
   const [pack]=JSON.parse(run('npm',['pack','--offline','--ignore-scripts','--json','--pack-destination',workspace],process.cwd()));
   const packed=new Set(pack.files.map(x=>x.path));
   for(const name of ['package.json','dist/index.js','dist/index.d.ts','dist/theme.css'])assert.ok(packed.has(name),`Package missing ${name}`);
-  assert.ok([...packed].every(name=>name==='package.json'||name.startsWith('dist/')),'Tarball contains unexpected files');
+  // npm always includes a root README when one is present in the source tree.
+  const unexpected=[...packed].filter(name=>name!=='package.json'&&name!=='README.md'&&!name.startsWith('dist/'));
+  assert.deepEqual(unexpected,[],'Tarball contains unexpected files');
   const modules=join(workspace,'node_modules'), installed=join(modules,manifest.name);
   await mkdir(installed,{recursive:true});
   run('tar',['-xzf',join(workspace,pack.filename),'--strip-components=1','-C',installed],workspace);
