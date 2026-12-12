@@ -1,6 +1,6 @@
 import {render,screen,within,fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions,SearchField,ResultCount,ResourceGrid,ResourceCard,MetadataList} from '../src/patterns';
+import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions,SearchField,ResultCount,ResourceGrid,ResourceCard,MetadataList,SortHeader,SelectionCheckbox,SelectionActions,ScrollRegion,DateField} from '../src/patterns';
 test('breadcrumbs link to ancestors and identify the current page',()=>{render(<Breadcrumbs label="Trail" items={[{text:'Home',href:'/'},{text:'Library',href:'/lib'}]}/>);const n=screen.getByRole('navigation',{name:'Trail'});expect(within(n).getByRole('link',{name:'Home'})).toHaveAttribute('href','/');expect(within(n).getByText('Library')).toHaveAttribute('aria-current','page');});
 test('table exposes headers, caption and data in a keyboard-scrollable region',()=>{render(<DataTable caption="Tokens" columns={['Name','Value']} rows={[["Color","Green"],["Size"]]}/>);expect(screen.getByRole('region',{name:'Tokens'})).toHaveAttribute('tabindex','0');const t=screen.getByRole('table',{name:'Tokens'});expect(within(t).getAllByRole('columnheader')).toHaveLength(2);expect(within(t).getByRole('cell',{name:'Green'})).toBeVisible();expect(within(t).getAllByRole('cell')).toHaveLength(4);});
 test('empty state, labeled avatars and divider and actionless tags',()=>{render(<><EmptyState title="None"/><EmptyState title="Other" action={<button>Filter</button>}>Choose filters</EmptyState><Avatar name="Lina" initials="LN"/><Divider label="Break"/><Tag>Readonly</Tag><Tag onRemove={jest.fn()}>Unnamed</Tag></>);expect(screen.getByRole('heading',{name:'None'})).toBeVisible();expect(screen.getByRole('button',{name:'Filter'})).toBeVisible();expect(screen.getByRole('img',{name:'Lina'})).toHaveTextContent('LN');expect(screen.getByRole('separator',{name:'Break'})).toBeVisible();expect(screen.queryByText('×')).not.toBeInTheDocument();});
@@ -64,4 +64,21 @@ test('resource cards expose a list, useful link descriptions, headings, and bidi
   const heading=within(list).getByRole('heading',{name:'Color tokens',level:2});const link=within(heading).getByRole('link',{name:'Color tokens'});
   expect(link).toHaveAccessibleDescription('How palettes work');expect(link).toHaveAttribute('href','#color');
   expect(within(list).getByText('Reading time').tagName).toBe('DT');expect(within(list).getByText('4 min').tagName).toBe('BDI');
+});
+
+test('sortable heading and scrolling region retain native table structure and keyboard activation',async()=>{
+  const sort=jest.fn();const {rerender}=render(<ScrollRegion label="Queue table"><table><thead><tr><SortHeader label="Date" onToggle={sort}/></tr></thead><tbody><tr><td>Today</td></tr></tbody></table></ScrollRegion>);
+  const region=screen.getByRole('region',{name:'Queue table'});expect(region).toHaveAttribute('tabindex','0');
+  expect(within(region).getByRole('columnheader',{name:'Date'})).not.toHaveAttribute('aria-sort');
+  within(region).getByRole('button',{name:'Date'}).focus();await userEvent.keyboard('{Enter}');expect(sort).toHaveBeenCalledTimes(1);
+  rerender(<ScrollRegion label="Queue table"><table><thead><tr><SortHeader label="Date" direction="descending" onToggle={sort}/></tr></thead></table></ScrollRegion>);
+  expect(screen.getByRole('columnheader',{name:'Date'})).toHaveAttribute('aria-sort','descending');
+});
+
+test('native selection supports an indeterminate state and safely resets with a labeled date filter',async()=>{
+  const toggle=jest.fn();const date=jest.fn();const reset=jest.fn();const view=(state:'none'|'some'|'all')=><><DateField id="since" label="From date" onChange={date}/><SelectionCheckbox label="Select all" state={state} onChange={toggle}/><SelectionActions label="Selected items" summary={state==='all'?'3 selected':'1 selected'}><button onClick={reset}>Clear selection</button></SelectionActions></>;
+  const {rerender}=render(view('some'));const box=screen.getByRole('checkbox',{name:'Select all'});expect(box).toBePartiallyChecked();
+  box.focus();await userEvent.keyboard(' ');expect(toggle).toHaveBeenCalledWith(true);rerender(view('all'));expect(box).toBeChecked();expect(box).not.toBePartiallyChecked();expect(screen.getByRole('status')).toHaveTextContent('3 selected');
+  const input=screen.getByLabelText('From date');expect(input).toHaveAttribute('type','date');fireEvent.change(input,{target:{value:'2026-12-12'}});expect(date).toHaveBeenCalledTimes(1);
+  await userEvent.click(within(screen.getByRole('group',{name:'Selected items'})).getByRole('button'));expect(reset).toHaveBeenCalledTimes(1);
 });
