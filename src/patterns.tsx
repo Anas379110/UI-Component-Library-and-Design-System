@@ -78,3 +78,22 @@ export function ResourceCard({title,description,href,detail,headingLevel=3}:{tit
 export function MetadataList({label,items}:{label:string;items:readonly {id:string;name:string;value:string}[]}){
   return <dl aria-label={label} className="fu-resource-metadata">{items.map(({id,name,value})=><div key={id}><dt>{name}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>;
 }
+
+export function SortHeader({label,direction,onToggle}:{label:string;direction?:'ascending'|'descending';onToggle:()=>void}){
+  return <th scope="col" aria-sort={direction} className="fu-sort-header"><button type="button" onClick={onToggle}>{label}<span aria-hidden="true">{direction==='ascending'?'↑':direction==='descending'?'↓':'↕'}</span></button></th>;
+}
+export function SelectionCheckbox({label,state,onChange,disabled}:{label:string;state:'none'|'some'|'all';onChange:(checked:boolean)=>void;disabled?:boolean}){
+  const ref=useRef<HTMLInputElement>(null);
+  useEffect(()=>{if(ref.current)ref.current.indeterminate=state==='some';},[state]);
+  return <input ref={ref} className="fu-selection-checkbox" type="checkbox" aria-label={label} checked={state==='all'} disabled={disabled} onChange={e=>onChange(e.currentTarget.checked)}/>;
+}
+export function SelectionActions({label,summary,children}:{label:string;summary:string;children:ReactNode}){
+  return <div className="fu-selection-actions" role="group" aria-label={label}><p role="status" aria-atomic="true">{summary}</p><div className="fu-button-group">{children}</div></div>;
+}
+export function ScrollRegion({label,children}:{label:string;children:ReactNode}){
+  return <div className="fu-scroll-region" tabIndex={0} role="region" aria-label={label}>{children}</div>;
+}
+export function DateField({label,...props}:{label:string}&Omit<ComponentPropsWithoutRef<'input'>,'type'>){
+  const uid=useId(),id=props.id??uid;
+  return <div className="fu-field"><label htmlFor={id}>{label}</label><input {...props} id={id} type="date"/></div>;
+}
