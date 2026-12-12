@@ -97,3 +97,23 @@ test('toggle has a stable name and cannot submit; topic chips and cited quotes p
   render(<><ChipList label="Topics" items={[{id:'x',text:'Focus'}]}/><QuoteBlock source="Reference" href="#source">Quoted guidance</QuoteBlock><QuoteBlock source="Team">Notes</QuoteBlock></>);
   expect(within(screen.getByRole('list',{name:'Topics'})).getByRole('listitem')).toHaveTextContent('Focus');expect(screen.getByText('Quoted guidance')).toHaveAttribute('cite','#source');expect(screen.getByRole('link',{name:'Reference'})).toHaveAttribute('href','#source');expect(screen.getByText('Team').tagName).toBe('FIGCAPTION');
 });
+
+test('linkless breadcrumbs, file fields without help and generated field IDs have usable defaults',()=>{
+  render(<><Breadcrumbs label="Trail" items={[{text:'Area'},{text:'Here'}]}/><FileField label="File"/><DateField label="Date"/><CountedTextArea label="Note" value="" formatCount={(n,max)=>`${n}/${max}`} maxLength={10} onChange={()=>{}}/></>);
+  expect(screen.getByText('Area')).not.toHaveAttribute('aria-current');expect(screen.getByText('Here')).toHaveAttribute('aria-current','page');
+  expect(screen.getByLabelText('File')).not.toHaveAttribute('aria-describedby');expect(screen.getByLabelText('Date')).toHaveAttribute('id');expect(screen.getByLabelText('Note')).toHaveAccessibleDescription('0/10');
+});
+
+test('summary respects modifier keys and leaves plain fragment behavior for nonfocusable and missing targets',()=>{
+  render(<><ErrorSummary title="Errors" items={[{target:'field',message:'Field'},{target:'note',message:'Note'},{target:'missing',message:'Missing'}]}/><input id="field" aria-label="Email"/><p id="note">Help text</p></>);
+  const link=screen.getByRole('link',{name:'Field'}),field=screen.getByRole('textbox',{name:'Email'});
+  for(const key of ['metaKey','ctrlKey','shiftKey','altKey']){link.focus();expect(fireEvent.click(link,{[key]:true})).toBe(true);expect(link).toHaveFocus();}
+  expect(fireEvent.click(screen.getByRole('link',{name:'Note'}))).toBe(true);
+  expect(fireEvent.click(screen.getByRole('link',{name:'Missing'}))).toBe(true);
+  expect(fireEvent.click(link)).toBe(false);expect(field).toHaveFocus();
+});
+
+test('ascending sort exposes a direction while keeping icon text out of the accessible name',()=>{
+  render(<table><thead><tr><SortHeader label="Name" direction="ascending" onToggle={()=>{}}/></tr></thead></table>);
+  expect(screen.getByRole('columnheader',{name:'Name'})).toHaveAttribute('aria-sort','ascending');expect(screen.getByRole('button',{name:'Name'})).toBeVisible();
+});
