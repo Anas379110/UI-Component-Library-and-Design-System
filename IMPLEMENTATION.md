@@ -4,7 +4,7 @@ The development branch contains 61 named React component exports. Storybook incl
 
 ## Try a local build
 
-Run `npm ci`, `npm run build`, `npm run coverage`, and `npm run build:storybook`. Docker serves the generated Storybook. The published registry and a hosted Storybook are not configured by these commands. For local consumption, build and use `npm pack`; it does not publish the package. Import the CSS subpath explicitly:
+Run `npm ci`, `npm run build`, `npm run coverage`, and `npm run build:storybook`. Docker serves the generated Storybook and checks the local tarball before building it. To run the tarball check separately after building, run `node package-smoke.mjs`. The published registry and a hosted Storybook are not configured by these commands. For local consumption, build and use `npm pack`; it does not publish the package. Import the CSS subpath explicitly:
 
 ```tsx
 import { Theme, Tabs } from '@anas379110/field-ui';
