@@ -1,6 +1,6 @@
 # Field UI implementation
 
-This branch contains 57 exported React components. Storybook includes English and Arabic layouts and light and dark themes. CSS custom properties are scoped by the theme wrapper. TypeScript emits native ESM and declaration files. Consumers import the package's CSS separately. The package is private and has not been published to npm.
+This branch contains 61 exported React components. Storybook includes English and Arabic layouts and light and dark themes. CSS custom properties are scoped by the theme wrapper. TypeScript emits native ESM and declaration files. Consumers import the package's CSS separately. The package is private and has not been published to npm.
 
 Run `npm ci`, `npm run build`, `npm run coverage`, then `npm run build:storybook`. Docker serves the generated Storybook. Build and test results apply to the current branch, not the original project's target of more than 60 components or a full accessibility audit.
 
