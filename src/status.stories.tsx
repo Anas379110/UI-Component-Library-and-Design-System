@@ -1,0 +1,9 @@
+import {useState} from 'react';
+import type {Meta,StoryObj} from '@storybook/react-vite';
+import {Theme,Panel,Button} from './components';
+import {ButtonGroup,StatCard,Timeline,StatusMessage} from './patterns';
+import styles from './gallery.module.scss';
+function StatusExamples({arabic=false}:{arabic?:boolean}){const [saved,setSaved]=useState(false);const t=arabic?{title:'حالة العمل',panel:'التقدم الحالي',metric:'المهام المكتملة',detail:'هذا الأسبوع',list:'المراحل',first:'تمت المراجعة',last:'جُهّز للاختبار',firstDate:'١١ ديسمبر',lastDate:'١٢ ديسمبر',actions:'إجراءات الحالة',save:'احفظ',reset:'إعادة ضبط',saved:'حُفظت الحالة',draft:'لم تُحفظ الحالة بعد'}:{title:'Work status',panel:'Current progress',metric:'Tasks completed',detail:'This week',list:'Milestones',first:'Reviewed',last:'Ready to test',firstDate:'December 11',lastDate:'December 12',actions:'Status actions',save:'Save',reset:'Reset',saved:'Status saved',draft:'Status not saved yet'};return <Theme mode={arabic?'dark':'light'} lang={arabic?'ar':'en'} dir={arabic?'rtl':'ltr'}><main className={styles.container}><h1>{t.title}</h1><Panel title={t.panel}><div className={styles.stack}><StatCard label={t.metric} value={arabic?'٣٢':'32'} detail={t.detail}/><Timeline label={t.list} items={[{id:'a',title:t.first,dateTime:'2026-12-11',dateLabel:t.firstDate},{id:'b',title:t.last,dateTime:'2026-12-12',dateLabel:t.lastDate}]}/><ButtonGroup label={t.actions}><Button onClick={()=>setSaved(true)}>{t.save}</Button><Button variant="secondary" onClick={()=>setSaved(false)}>{t.reset}</Button></ButtonGroup><StatusMessage>{saved?t.saved:t.draft}</StatusMessage></div></Panel></main></Theme>}
+const meta={title:'Field UI/Status',component:StatusExamples} satisfies Meta<typeof StatusExamples>;export default meta;
+export const English:StoryObj<typeof meta>={};
+export const Arabic:StoryObj<typeof meta>={args:{arabic:true}};
