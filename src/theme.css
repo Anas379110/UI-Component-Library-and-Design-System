@@ -5,3 +5,5 @@
 .fu-stat{margin:0;padding:1rem;border:1px solid currentColor;border-radius:.65rem}.fu-stat dd{margin:0}.fu-stat dd:first-of-type{font-weight:700;font-size:1.5rem}
 .fu-timeline{padding-inline-start:1.25rem}.fu-timeline li+li{margin-block-start:.6rem}.fu-timeline time{font-size:.9em}
 .fu-status-message{border-inline-start:.25rem solid currentColor;padding:.5rem .75rem}
+.fu-accordion h2,.fu-accordion h3,.fu-accordion h4,.fu-accordion h5,.fu-accordion h6{margin:0}.fu-accordion button{display:block;width:100%;padding:.75rem;text-align:start;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.35rem;font:inherit;cursor:pointer}.fu-accordion [role=region]{padding:.75rem}.fu-accordion>div+div{margin-block-start:.5rem}
+.fu-banner{padding:1rem;border:1px solid currentColor;border-radius:.65rem}.fu-banner h2{margin:0 0 .5rem}.fu-banner .fu-button-group{margin-block-start:.6rem}.fu-figure{margin:0}.fu-figure figcaption{margin-block-start:.5rem;font-size:.93em}
