@@ -1,6 +1,6 @@
 import {render,screen,within,fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions,SearchField,ResultCount,ResourceGrid,ResourceCard,MetadataList,SortHeader,SelectionCheckbox,SelectionActions,ScrollRegion,DateField} from '../src/patterns';
+import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions,SearchField,ResultCount,ResourceGrid,ResourceCard,MetadataList,SortHeader,SelectionCheckbox,SelectionActions,ScrollRegion,DateField,CountedTextArea,ToggleButton,ChipList,QuoteBlock} from '../src/patterns';
 test('breadcrumbs link to ancestors and identify the current page',()=>{render(<Breadcrumbs label="Trail" items={[{text:'Home',href:'/'},{text:'Library',href:'/lib'}]}/>);const n=screen.getByRole('navigation',{name:'Trail'});expect(within(n).getByRole('link',{name:'Home'})).toHaveAttribute('href','/');expect(within(n).getByText('Library')).toHaveAttribute('aria-current','page');});
 test('table exposes headers, caption and data in a keyboard-scrollable region',()=>{render(<DataTable caption="Tokens" columns={['Name','Value']} rows={[["Color","Green"],["Size"]]}/>);expect(screen.getByRole('region',{name:'Tokens'})).toHaveAttribute('tabindex','0');const t=screen.getByRole('table',{name:'Tokens'});expect(within(t).getAllByRole('columnheader')).toHaveLength(2);expect(within(t).getByRole('cell',{name:'Green'})).toBeVisible();expect(within(t).getAllByRole('cell')).toHaveLength(4);});
 test('empty state, labeled avatars and divider and actionless tags',()=>{render(<><EmptyState title="None"/><EmptyState title="Other" action={<button>Filter</button>}>Choose filters</EmptyState><Avatar name="Lina" initials="LN"/><Divider label="Break"/><Tag>Readonly</Tag><Tag onRemove={jest.fn()}>Unnamed</Tag></>);expect(screen.getByRole('heading',{name:'None'})).toBeVisible();expect(screen.getByRole('button',{name:'Filter'})).toBeVisible();expect(screen.getByRole('img',{name:'Lina'})).toHaveTextContent('LN');expect(screen.getByRole('separator',{name:'Break'})).toBeVisible();expect(screen.queryByText('×')).not.toBeInTheDocument();});
@@ -81,4 +81,19 @@ test('native selection supports an indeterminate state and safely resets with a 
   box.focus();await userEvent.keyboard(' ');expect(toggle).toHaveBeenCalledWith(true);rerender(view('all'));expect(box).toBeChecked();expect(box).not.toBePartiallyChecked();expect(screen.getByRole('status')).toHaveTextContent('3 selected');
   const input=screen.getByLabelText('From date');expect(input).toHaveAttribute('type','date');fireEvent.change(input,{target:{value:'2026-12-12'}});expect(date).toHaveBeenCalledTimes(1);
   await userEvent.click(within(screen.getByRole('group',{name:'Selected items'})).getByRole('button'));expect(reset).toHaveBeenCalledTimes(1);
+});
+
+test('counted text area preserves descriptions and measures length like native maxLength',async()=>{
+  const cb=jest.fn();const view=(value:string)=><><span id="hint">Write a note</span><CountedTextArea label="Note" id="entry" aria-describedby="hint" value={value} maxLength={8} formatCount={(a,b)=>`${a}/${b}`} onChange={cb}/></>;
+  const {rerender}=render(view('😀'));const input=screen.getByRole('textbox',{name:'Note'});expect(input).toHaveAccessibleDescription('2/8 Write a note');expect(input).toHaveAttribute('maxlength','8');
+  rerender(view(''));await userEvent.type(input,'a');expect(cb).toHaveBeenLastCalledWith('a');
+});
+
+test('toggle has a stable name and cannot submit; topic chips and cited quotes preserve semantics',async()=>{
+  const toggle=jest.fn(),submit=jest.fn(e=>e.preventDefault());
+  const view=(pressed:boolean)=><form onSubmit={submit}><ToggleButton onToggle={toggle} pressed={pressed}>Pin note</ToggleButton></form>;
+  const {rerender}=render(view(false));const button=screen.getByRole('button',{name:'Pin note',pressed:false});button.focus();await userEvent.keyboard(' ');expect(toggle).toHaveBeenCalledWith(true);expect(submit).not.toHaveBeenCalled();
+  rerender(view(true));expect(screen.getByRole('button',{name:'Pin note',pressed:true})).toBe(button);
+  render(<><ChipList label="Topics" items={[{id:'x',text:'Focus'}]}/><QuoteBlock source="Reference" href="#source">Quoted guidance</QuoteBlock><QuoteBlock source="Team">Notes</QuoteBlock></>);
+  expect(within(screen.getByRole('list',{name:'Topics'})).getByRole('listitem')).toHaveTextContent('Focus');expect(screen.getByText('Quoted guidance')).toHaveAttribute('cite','#source');expect(screen.getByRole('link',{name:'Reference'})).toHaveAttribute('href','#source');expect(screen.getByText('Team').tagName).toBe('FIGCAPTION');
 });
