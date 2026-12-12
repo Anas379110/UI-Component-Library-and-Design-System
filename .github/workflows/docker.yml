@@ -25,3 +25,4 @@ jobs:
           jq -e '.entries | has("field-ui-library--arabic")' /tmp/stories.json
           curl --fail --silent http://127.0.0.1:8765/iframe.html -o /tmp/iframe.html
           test -s /tmp/iframe.html
+          node storybook-smoke.mjs http://127.0.0.1:8765/
