@@ -3,3 +3,4 @@ export {Breadcrumbs, DataTable, EmptyState, Avatar, Divider, Tag, TextArea, Dial
 export {ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton} from './patterns.js';
 export {ButtonGroup,StatCard,Timeline,StatusMessage} from './patterns.js';
 export {Accordion,Banner,Figure} from './patterns.js';
+export {TextList,KeyHints,FileField,DescriptionBlock} from './patterns.js';
