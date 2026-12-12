@@ -1,0 +1,1 @@
+module.exports={testEnvironment:'jsdom',setupFilesAfterEnv:['@testing-library/jest-dom'],testMatch:['**/tests/*.test.tsx'],collectCoverageFrom:['src/components.tsx'],transform:{'^.+\\.tsx?$':['@swc/jest',{jsc:{parser:{syntax:'typescript',tsx:true},transform:{react:{runtime:'automatic'}}}}]}};
