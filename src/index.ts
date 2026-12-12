@@ -1,1 +1,2 @@
 export {Theme, Button, Badge, Panel, TextField, SelectField, Checkbox, RadioGroup, Progress, Notice, Disclosure, Tabs} from './components.js';
+export {Breadcrumbs, DataTable, EmptyState, Avatar, Divider, Tag, TextArea, Dialog} from './patterns.js';
