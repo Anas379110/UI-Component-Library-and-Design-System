@@ -1,6 +1,6 @@
 import {render,screen,within,fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions} from '../src/patterns';
+import {Breadcrumbs,DataTable,EmptyState,Avatar,Divider,Tag,TextArea,Dialog,ToggleSwitch,RangeField,MeterField,Pagination,SkipLink,DefinitionList,VisuallyHidden,LinkButton,ButtonGroup,StatCard,Timeline,StatusMessage,Accordion,Banner,Figure,TextList,KeyHints,FileField,DescriptionBlock,PasswordField,FieldSet,LoadingIndicator,CalloutLink,ErrorSummary,InlineError,StepIndicator,FormActions,SearchField,ResultCount,ResourceGrid,ResourceCard,MetadataList} from '../src/patterns';
 test('breadcrumbs link to ancestors and identify the current page',()=>{render(<Breadcrumbs label="Trail" items={[{text:'Home',href:'/'},{text:'Library',href:'/lib'}]}/>);const n=screen.getByRole('navigation',{name:'Trail'});expect(within(n).getByRole('link',{name:'Home'})).toHaveAttribute('href','/');expect(within(n).getByText('Library')).toHaveAttribute('aria-current','page');});
 test('table exposes headers, caption and data in a keyboard-scrollable region',()=>{render(<DataTable caption="Tokens" columns={['Name','Value']} rows={[["Color","Green"],["Size"]]}/>);expect(screen.getByRole('region',{name:'Tokens'})).toHaveAttribute('tabindex','0');const t=screen.getByRole('table',{name:'Tokens'});expect(within(t).getAllByRole('columnheader')).toHaveLength(2);expect(within(t).getByRole('cell',{name:'Green'})).toBeVisible();expect(within(t).getAllByRole('cell')).toHaveLength(4);});
 test('empty state, labeled avatars and divider and actionless tags',()=>{render(<><EmptyState title="None"/><EmptyState title="Other" action={<button>Filter</button>}>Choose filters</EmptyState><Avatar name="Lina" initials="LN"/><Divider label="Break"/><Tag>Readonly</Tag><Tag onRemove={jest.fn()}>Unnamed</Tag></>);expect(screen.getByRole('heading',{name:'None'})).toBeVisible();expect(screen.getByRole('button',{name:'Filter'})).toBeVisible();expect(screen.getByRole('img',{name:'Lina'})).toHaveTextContent('LN');expect(screen.getByRole('separator',{name:'Break'})).toBeVisible();expect(screen.queryByText('×')).not.toBeInTheDocument();});
@@ -47,4 +47,21 @@ test('step indicator exposes exactly one current step and action buttons keep th
   await userEvent.tab();expect(screen.getByRole('button',{name:'Save'})).toHaveFocus();
   await userEvent.keyboard('{Enter}');expect(done).toHaveBeenCalledTimes(1);
   await userEvent.tab();expect(screen.getByRole('button',{name:'Reset'})).toHaveFocus();
+});
+
+test('search input is native and the result count persists as a polite live region',async()=>{
+  const change=jest.fn();const {rerender}=render(<><SearchField label="Find guides" onChange={change}/><ResultCount>3 results</ResultCount></>);
+  const search=screen.getByRole('searchbox',{name:'Find guides'});
+  await userEvent.type(search,'a');expect(change).toHaveBeenCalledTimes(1);
+  const region=screen.getByRole('status');
+  rerender(<><SearchField label="Find guides" onChange={change}/><ResultCount>1 result</ResultCount></>);
+  expect(screen.getByRole('status')).toBe(region);expect(region).toHaveTextContent('1 result');
+});
+
+test('resource cards expose a list, useful link descriptions, headings, and bidi metadata',()=>{
+  render(<ResourceGrid label="Guides"><ResourceCard title="Color tokens" href="#color" description="How palettes work" headingLevel={2} detail={<MetadataList label="Guide information" items={[{id:'time',name:'Reading time',value:'4 min'}]}/>}/><ResourceCard title="Focus" href="#focus" description="Keyboard order"/></ResourceGrid>);
+  const list=screen.getByRole('list',{name:'Guides'});expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  const heading=within(list).getByRole('heading',{name:'Color tokens',level:2});const link=within(heading).getByRole('link',{name:'Color tokens'});
+  expect(link).toHaveAccessibleDescription('How palettes work');expect(link).toHaveAttribute('href','#color');
+  expect(within(list).getByText('Reading time').tagName).toBe('DT');expect(within(list).getByText('4 min').tagName).toBe('BDI');
 });
