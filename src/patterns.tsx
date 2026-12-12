@@ -17,3 +17,8 @@ export function SkipLink({target,children}:{target:string;children:ReactNode}){r
 export function DefinitionList({items}:{items:readonly {id:string;term:ReactNode;definition:ReactNode}[]}){return <dl className="fu-definitions">{items.map(x=><div key={x.id}><dt>{x.term}</dt><dd>{x.definition}</dd></div>)}</dl>}
 export function VisuallyHidden({children}:{children:ReactNode}){return <span className="fu-visually-hidden">{children}</span>}
 export function LinkButton({children,...props}:ComponentPropsWithoutRef<'a'>){return <a {...props} className={`fu-button fu-link-button ${props.className??''}`.trim()}>{children}</a>}
+
+export function ButtonGroup({label,children}:{label:string;children:ReactNode}){return <div role="group" aria-label={label} className="fu-button-group">{children}</div>}
+export function StatCard({label,value,detail}:{label:string;value:ReactNode;detail?:ReactNode}){return <dl className="fu-stat"><dt>{label}</dt><dd><bdi>{value}</bdi></dd>{detail!=null&&<dd>{detail}</dd>}</dl>}
+export function Timeline({label,items}:{label:string;items:readonly {id:string;title:string;dateTime:string;dateLabel:string;detail?:ReactNode}[]}){return <ol aria-label={label} className="fu-timeline">{items.map(x=><li key={x.id}><strong>{x.title}</strong> <time dateTime={x.dateTime}>{x.dateLabel}</time>{x.detail!=null&&<div>{x.detail}</div>}</li>)}</ol>}
+export function StatusMessage({children,urgent=false}:{children:ReactNode;urgent?:boolean}){return <div role={urgent?'alert':'status'} aria-atomic="true" className="fu-status-message">{children}</div>}
