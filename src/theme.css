@@ -10,3 +10,6 @@
 .fu-text-list{padding-inline-start:1.4rem}.fu-text-list li+li{margin-block-start:.35rem}
 .fu-key-hints{display:inline-flex;gap:.35em;flex-wrap:wrap}.fu-key-hints kbd{border:1px solid currentColor;border-radius:.3em;padding:.1em .4em}
 .fu-field input[type=file]{max-width:100%;min-width:0}.fu-description-block{padding-block:.5rem}.fu-description-block h3{margin:0 0 .5rem}
+.fu-fieldset{min-width:0;margin:0;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.6rem}.fu-fieldset legend{padding-inline:.3em;font-weight:650}
+.fu-loading{display:inline-flex;align-items:center;gap:.5em}.fu-loading i{inline-size:1em;block-size:1em;border:.17em solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:fu-load-turn 1s linear infinite}@keyframes fu-load-turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.fu-loading i{animation:none}}
+.fu-callout-link{padding:.6rem .85rem;border-inline-start:.25rem solid currentColor}.fu-callout-link a{color:inherit;font-weight:700}.fu-callout-link p{margin:.3rem 0 0}
