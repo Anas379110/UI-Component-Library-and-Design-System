@@ -28,8 +28,12 @@ test('tabs keep the selected item and its focus when items are reordered',async(
   const u=userEvent.setup();const {rerender}=render(<Tabs label="Pages" items={tabs}/>);
   const second=screen.getByRole('tab',{name:'Second'});
   await u.click(second);
+  const stableTabId=second.id,stablePanelId=screen.getByRole('tabpanel').id;
   rerender(<Tabs label="Pages" items={[tabs[1],tabs[2],tabs[0]]}/>);
   expect(second).toHaveFocus();
+  expect(second.id).toBe(stableTabId);
+  expect(screen.getByRole('tabpanel').id).toBe(stablePanelId);
+  expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby',stableTabId);
   expect(second).toHaveAttribute('aria-selected','true');
   expect(screen.getByRole('tabpanel')).toHaveTextContent('Beta');
   expect(second.getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id);
@@ -41,4 +45,18 @@ test('tabs keep the selected item and its focus when items are reordered',async(
   expect(screen.getByRole('tabpanel')).toHaveTextContent('Beta');
   rerender(<Tabs label="Pages" items={[tabs[1],tabs[0],tabs[2]]}/>);
   expect(second).toHaveAttribute('aria-selected','true');
+});
+
+
+test('tab and panel IDs are unique across instances and safe with multilingual item IDs',()=>{
+  const items=[{id:'a b',label:'One',content:'A'},{id:'a%20b',label:'Two',content:'B'},{id:'الحساب 🧭',label:'Three',content:'C'}];
+  render(<><Tabs label="First set" items={items}/><Tabs label="Second set" items={items}/></>);
+  const allTabs=screen.getAllByRole('tab');
+  expect(new Set(allTabs.map(tab=>tab.id)).size).toBe(6);
+  for(const tab of allTabs){
+    const target=tab.getAttribute('aria-controls')!;
+    expect(target).not.toMatch(/\s/);
+    const panel=document.getElementById(target);
+    expect(panel).toHaveAttribute('aria-labelledby',tab.id);
+  }
 });
