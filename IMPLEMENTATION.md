@@ -11,14 +11,14 @@ import { Theme, Tabs } from '@anas379110/field-ui';
 import '@anas379110/field-ui/theme.css';
 
 <Theme mode="dark" lang="ar" dir="rtl">
-  <Tabs label="الأقسام" dir="rtl" items={[
+  <Tabs label="الأقسام" items={[
     { id: 'overview', label: 'نظرة عامة', content: 'ملخص' },
     { id: 'details', label: 'التفاصيل', content: 'معلومات إضافية' },
   ]} />
 </Theme>
 ```
 
-`Theme` scopes the CSS properties and sets text direction and language for its descendants. Also pass that direction to `Tabs` so keyboard arrows match the reading direction. Set direction on your own portal roots when they render outside the theme wrapper. Browser-native date field formatting follows the browser's locale; setting the wrapper language does not force the date control's display format.
+`Theme` scopes the CSS properties and sets text direction and language for its descendants. `Tabs` inherits the nearest `Theme` direction so keyboard arrows match it. Pass `dir` to `Tabs` only to override the direction for that tab list. Set direction on your own portal roots when they render outside the theme wrapper. Browser-native date field formatting follows the browser's locale; setting the wrapper language does not force the date control's display format.
 
 ## Form and keyboard behavior
 
