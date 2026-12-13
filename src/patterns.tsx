@@ -37,7 +37,16 @@ export function StatCard({label,value,detail}:{label:string;value:ReactNode;deta
 export function Timeline({label,items}:{label:string;items:readonly {id:string;title:string;dateTime:string;dateLabel:string;detail?:ReactNode}[]}){return <ol aria-label={label} className="fu-timeline">{items.map(x=><li key={x.id}><strong>{x.title}</strong> <time dateTime={x.dateTime}>{x.dateLabel}</time>{x.detail!=null&&<div>{x.detail}</div>}</li>)}</ol>}
 export function StatusMessage({children,urgent=false}:{children:ReactNode;urgent?:boolean}){return <div role={urgent?'alert':'status'} aria-atomic="true" className="fu-status-message">{children}</div>}
 
-export function Accordion({headingLevel=3,items,open,onChange}:{headingLevel?:2|3|4|5|6;items:readonly {id:string;title:string;content:ReactNode}[];open:string|null;onChange:(id:string|null)=>void}){const base=useId();const Heading=`h${headingLevel}` as const;return <div className="fu-accordion">{items.map(({id,title,content},i)=>{const button=`${base}-${i}-button`,panel=`${base}-${i}-panel`,shown=open===id;return <div key={id}><Heading><button id={button} aria-expanded={shown} aria-controls={panel} type="button" onClick={()=>onChange(shown?null:id)}>{title}</button></Heading><div id={panel} role="region" aria-labelledby={button} hidden={!shown}>{content}</div></div>})}</div>}
+type AccordionItem={id:string;title:string;content:ReactNode};
+type AccordionHeading=2|3|4|5|6;
+function AccordionSection({item,headingLevel,shown,onChange}:{item:AccordionItem;headingLevel:AccordionHeading;shown:boolean;onChange:(id:string|null)=>void}){
+  const base=useId(),button=`${base}-button`,panel=`${base}-panel`;
+  const Heading=`h${headingLevel}` as const;
+  return <div><Heading><button id={button} aria-expanded={shown} aria-controls={panel} type="button" onClick={()=>onChange(shown?null:item.id)}>{item.title}</button></Heading><div id={panel} role="region" aria-labelledby={button} hidden={!shown}>{item.content}</div></div>;
+}
+export function Accordion({headingLevel=3,items,open,onChange}:{headingLevel?:AccordionHeading;items:readonly AccordionItem[];open:string|null;onChange:(id:string|null)=>void}){
+  return <div className="fu-accordion">{items.map(item=><AccordionSection key={item.id} item={item} headingLevel={headingLevel} shown={open===item.id} onChange={onChange}/>)}</div>;
+}
 export function Banner({title,children,actions}:{title:string;children:ReactNode;actions?:ReactNode}){const id=useId();return <section className="fu-banner" aria-labelledby={id}><h2 id={id}>{title}</h2><div>{children}</div>{actions&&<div className="fu-button-group">{actions}</div>}</section>}
 export function Figure({children,caption}:{children:ReactNode;caption:ReactNode}){return <figure className="fu-figure">{children}<figcaption>{caption}</figcaption></figure>}
 
