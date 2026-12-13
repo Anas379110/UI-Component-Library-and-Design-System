@@ -27,6 +27,41 @@ jobs:
           test -s /tmp/iframe.html
           node storybook-smoke.mjs http://127.0.0.1:8765/
 
+      - name: Scan served Storybook stories for automated accessibility regressions
+        run: |
+          set -euo pipefail
+          docker run -d --name field-ui-a11y -p 127.0.0.1:8766:8080 field-ui
+          trap 'docker rm -f field-ui-a11y' EXIT
+          check=$(mktemp -d)
+          cd "$check"
+          npm init -y > /tmp/field-a11y-init.log
+          npm install --ignore-scripts --no-audit --no-fund --save-exact axe-core@4.14.1 playwright-core@1.66.0
+          cat > audit.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright-core';
+          const base=process.env.STORYBOOK_BASE??'http://127.0.0.1:8766';
+          const r=await fetch(base+'/index.json');assert.ok(r.ok);
+          const items=Object.entries((await r.json()).entries).filter(([,entry])=>entry.type==='story');
+          assert.ok(items.length>=17,'The expected Storybook catalog is incomplete');
+          const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+          let violations=0, manual=0;
+          try{
+            for(const [id] of items){
+              const page=await browser.newPage({viewport:{width:id.endsWith('--arabic')?390:1280,height:844}});
+              try{
+                await page.goto(base+`/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`);
+                await page.locator('#storybook-root > *').first().waitFor({timeout:12000});
+                await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'});
+                const result=await page.evaluate(()=>window.axe.run('#storybook-root',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
+                violations+=result.violations.length; manual+=result.incomplete.length;
+                console.log(id,'violations:',result.violations.map(r=>r.id).join(',')||'none','manual:',result.incomplete.map(r=>r.id).join(',')||'none');
+              }finally{await page.close();}
+            }
+          }finally{await browser.close();}
+          assert.equal(violations,0,'Storybook accessibility regressions detected');
+          console.log(`Scanned ${items.length} stories; ${manual} rule/story combinations need manual review.`);
+          JS
+          node audit.mjs
   react18-package:
     runs-on: ubuntu-latest
     timeout-minutes: 10
