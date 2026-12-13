@@ -15,3 +15,11 @@ test('theme defaults to English, LTR and light, while unrelated tab keys preserv
   expect(wrapper).toHaveAttribute('lang','en');expect(wrapper).toHaveAttribute('dir','ltr');expect(wrapper).toHaveAttribute('data-theme','light');
   a.focus();await userEvent.keyboard('{ArrowDown}');expect(a).toHaveFocus();expect(a).toHaveAttribute('aria-selected','true');expect(b).toHaveAttribute('aria-selected','false');
 });
+
+test('tabs inherit RTL from the nearest theme and allow an explicit local direction override',async()=>{
+  const u=userEvent.setup();const view=(dir?:'ltr'|'rtl')=><Theme dir="rtl" lang="ar"><Tabs dir={dir} label="Pages" items={tabs}/></Theme>;const {rerender}=render(view());
+  const first=screen.getByRole('tab',{name:'First'}),second=screen.getByRole('tab',{name:'Second'});expect(first.closest('.fu-tabs')).toHaveAttribute('dir','rtl');
+  first.focus();await u.keyboard('{ArrowLeft}');expect(second).toHaveFocus();
+  rerender(view('ltr'));expect(first.closest('.fu-tabs')).toHaveAttribute('dir','ltr');await u.keyboard('{ArrowLeft}');expect(first).toHaveFocus();
+  rerender(<Theme dir="rtl"><Theme dir="ltr"><Tabs label="Pages" items={tabs}/></Theme></Theme>);expect(screen.getByRole('tab',{name:'First'}).closest('.fu-tabs')).toHaveAttribute('dir','ltr');
+});
