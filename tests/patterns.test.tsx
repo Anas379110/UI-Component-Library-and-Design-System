@@ -145,3 +145,15 @@ test('range visible and spoken values stay within the actual native slider bound
   rerender(view(0.25,2.75,1.5));expect(field).toHaveValue('1.5');expect(field).toHaveAttribute('aria-valuetext','1.5 units');
   expect(move).not.toHaveBeenCalled();
 });
+
+test('accordion keeps accessible relationships stable when translated sections reorder',async()=>{
+  const change=jest.fn();const items=[{id:'a b',title:'Shipping',content:'Shipping details'},{id:'العربية 🧭',title:'التفاصيل',content:'نص التفاصيل'}];
+  const {rerender}=render(<Accordion items={items} open={items[1].id} onChange={change}/>);
+  const button=screen.getByRole('button',{name:'التفاصيل'}),initialId=button.id,panel=screen.getByRole('region',{name:'التفاصيل'});
+  const initialPanelId=panel.id;button.focus();
+  rerender(<Accordion items={[items[1],items[0]]} open={items[1].id} onChange={change}/>);
+  expect(button).toHaveFocus();expect(button.id).toBe(initialId);expect(panel.id).toBe(initialPanelId);
+  expect(button).toHaveAttribute('aria-controls',initialPanelId);expect(panel).toHaveAttribute('aria-labelledby',initialId);
+  expect(initialPanelId).not.toMatch(/\s/);expect(panel).toHaveTextContent('نص التفاصيل');
+  await userEvent.keyboard('{Enter}');expect(change).toHaveBeenLastCalledWith(null);
+});
