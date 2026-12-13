@@ -10,7 +10,17 @@ export function TextArea({label,help,...props}:{label:string;help?:string}&Compo
 export function Dialog({open,title,closeLabel,onClose,children}:{open:boolean;title:string;closeLabel:string;onClose:()=>void;children:ReactNode}){const id=useId();const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{const e=ref.current;if(!e)return;if(open&&!e.open)e.showModal();if(!open&&e.open)e.close();},[open]);return <dialog ref={ref} className="fu-dialog" aria-labelledby={id} onCancel={e=>{e.preventDefault();onClose()}}><div className="fu-dialog-head"><h2 id={id}>{title}</h2><Button variant="secondary" onClick={onClose}>{closeLabel}</Button></div>{children}</dialog>}
 
 export function ToggleSwitch({label,checked,onChange,disabled}:{label:string;checked:boolean;onChange:(checked:boolean)=>void;disabled?:boolean}){return <label className="fu-check"><input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={e=>onChange(e.currentTarget.checked)}/>{label}</label>}
-export function RangeField({label,min,max,value,format,onChange}:{label:string;min:number;max:number;value:number;format?:(value:number)=>string;onChange:(value:number)=>void}){const id=useId();return <div className="fu-field"><label htmlFor={id}>{label}</label><input id={id} type="range" min={min} max={max} value={value} aria-valuetext={format?.(value)} onChange={e=>onChange(e.currentTarget.valueAsNumber)}/><output aria-hidden="true">{format?.(value)??value}</output></div>}
+export function RangeField({label,min,max,value,format,onChange}:{label:string;min:number;max:number;value:number;format?:(value:number)=>string;onChange:(value:number)=>void}){
+  const id=useId();
+  const lower=Number.isFinite(min)?min:0;
+  const upper=Math.max(lower,Number.isFinite(max)?max:Math.max(100,lower));
+  const fallback=lower/2+upper/2;
+  const actual=Math.min(upper,Math.max(lower,Number.isFinite(value)?value:fallback));
+  // Keep native whole-unit keyboard steps for whole values; allow configured fractional values as supplied.
+  const step=[lower,upper,actual].every(Number.isInteger)?1:'any';
+  const text=format?.(actual);
+  return <div className="fu-field"><label htmlFor={id}>{label}</label><input id={id} type="range" min={lower} max={upper} step={step} value={actual} aria-valuetext={text} onChange={e=>onChange(e.currentTarget.valueAsNumber)}/><output aria-hidden="true">{text??actual}</output></div>;
+}
 export function MeterField({label,min=0,max=100,value}:{label:string;min?:number;max?:number;value:number}){const id=useId();return <div className="fu-field"><label htmlFor={id}>{label}</label><meter id={id} min={min} max={max} value={Math.min(max,Math.max(min,value))}/></div>}
 export function Pagination({label,previous,next,current,total,onChange}:{label:string;previous:string;next:string;current:number;total:number;onChange:(page:number)=>void}){
   const pages=Number.isSafeInteger(total)&&total>0?total:0;
