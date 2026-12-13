@@ -26,3 +26,50 @@ jobs:
           curl --fail --silent http://127.0.0.1:8765/iframe.html -o /tmp/iframe.html
           test -s /tmp/iframe.html
           node storybook-smoke.mjs http://127.0.0.1:8765/
+
+  react18-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Test packed library in an isolated React 18 consumer
+        run: |
+          set -euo pipefail
+          consumer=$(mktemp -d)
+          trap 'rm -rf "$consumer"' EXIT
+          archive=$(npm pack --offline --ignore-scripts --pack-destination "$consumer" --json | node -e 'const p=JSON.parse(require("node:fs").readFileSync(0,"utf8"));process.stdout.write(p[0].filename)')
+          tsc="$PWD/node_modules/typescript/bin/tsc"
+          cd "$consumer"
+          npm init -y
+          npm install --no-audit --no-fund --ignore-scripts --save-exact react@18.3.1 react-dom@18.3.1 @types/react@18.3.32 "./$archive"
+          cat > smoke.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import React from 'react';
+          import {renderToStaticMarkup} from 'react-dom/server';
+          import * as ui from '@anas379110/field-ui';
+          assert.match(React.version,/^18\./);
+          assert.equal(typeof ui.Theme,'function');
+          const tabs = React.createElement(ui.Tabs,{label:'الأقسام',items:[{id:'active',label:'نشط',content:'التفاصيل'}]});
+          const html = renderToStaticMarkup(React.createElement(ui.Theme,{dir:'rtl',lang:'ar'},tabs));
+          assert.match(html,/dir="rtl" lang="ar"/);
+          assert.match(html,/role="tab"[^>]*aria-selected="true"/);
+          assert.match(html,/role="tabpanel"/);
+          assert.match(await readFile(new URL(import.meta.resolve('@anas379110/field-ui/theme.css')),'utf8'),/fu-tab/);
+          console.log('React '+React.version+': packed library SSR, RTL, and CSS export passed.');
+          JS
+          node smoke.mjs
+          cat > smoke.mts <<'TS'
+          import {createElement} from 'react';
+          import {Tabs, ToggleButton, CountedTextArea} from '@anas379110/field-ui';
+          export const tabs = createElement(Tabs, {label:'Sections',items:[{id:'active',label:'Active',content:'Content'}]});
+          export const button = createElement(ToggleButton,{pressed:false,onToggle:()=>{},children:'Pin'});
+          export const note = createElement(CountedTextArea,{label:'Note',value:'Hi',maxLength:10,formatCount:(n,max)=>n+'/'+max,onChange:()=>{}});
+          TS
+          node "$tsc" --noEmit --strict --module NodeNext --moduleResolution NodeNext --target ES2022 smoke.mts
