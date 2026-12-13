@@ -117,3 +117,20 @@ test('ascending sort exposes a direction while keeping icon text out of the acce
   render(<table><thead><tr><SortHeader label="Name" direction="ascending" onToggle={()=>{}}/></tr></thead></table>);
   expect(screen.getByRole('columnheader',{name:'Name'})).toHaveAttribute('aria-sort','ascending');expect(screen.getByRole('button',{name:'Name'})).toBeVisible();
 });
+
+test('pagination clamps changing totals and never emits an unavailable page', async()=>{
+  const change=jest.fn();const view=(current:number,total:number)=><Pagination label="Results pages" previous="Previous" next="Next" current={current} total={total} onChange={change}/>;
+  const {rerender}=render(view(5,2));
+  expect(screen.getByText('2 / 2')).toBeVisible();
+  expect(screen.getByRole('button',{name:'Next'})).toBeDisabled();
+  await userEvent.click(screen.getByRole('button',{name:'Previous'}));
+  expect(change).toHaveBeenLastCalledWith(1);
+  rerender(view(0,3));await userEvent.click(screen.getByRole('button',{name:'Next'}));expect(change).toHaveBeenLastCalledWith(2);
+  change.mockClear();
+  for(const invalid of [0,-2,Number.NaN,Number.POSITIVE_INFINITY]){
+    rerender(view(1,invalid));expect(screen.getByRole('button',{name:'Previous'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Next'})).toBeDisabled();expect(screen.getByText('0 / 0')).not.toHaveAttribute('aria-current');
+    await userEvent.click(screen.getByRole('button',{name:'Next'}));
+  }
+  expect(change).not.toHaveBeenCalled();
+});
