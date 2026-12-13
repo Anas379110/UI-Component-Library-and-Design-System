@@ -62,6 +62,60 @@ jobs:
           console.log(`Scanned ${items.length} stories; ${manual} rule/story combinations need manual review.`);
           JS
           node audit.mjs
+  webkit-storybook:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:storybook
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: '1'
+      - name: Check built Storybook in Playwright WebKit
+        run: |
+          set -euo pipefail
+          python3 -m http.server --bind 127.0.0.1 8767 --directory storybook-static > /tmp/field-webkit-story.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          check=$(mktemp -d)
+          cd "$check"
+          npm init -y > /tmp/field-webkit-init.log
+          npm install --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.66.0
+          npx --no-install playwright-core install --with-deps webkit
+          cat > check.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {webkit} from 'playwright-core';
+          const base=process.env.STORYBOOK_BASE??'http://127.0.0.1:8767';
+          const browser=await webkit.launch();
+          try{
+            for(const ar of [true,false]){
+              const locale=ar?'arabic':'english';
+              const page=await browser.newPage({viewport:{width:ar?390:1280,height:844}});
+              await page.goto(`${base}/iframe.html?id=field-ui-library--${locale}&viewMode=story`);
+              const first=page.getByRole('tab',{name:ar?'نظرة عامة':'Overview'});
+              const second=page.getByRole('tab',{name:ar?'التفاصيل':'Details'});
+              await first.focus();await page.keyboard.press(ar?'ArrowLeft':'ArrowRight');
+              assert.equal(await second.getAttribute('aria-selected'),'true');
+              assert.equal(await second.evaluate(e=>e===document.activeElement),true);
+              await page.keyboard.press('Home');assert.equal(await first.getAttribute('aria-selected'),'true');
+              await page.goto(`${base}/iframe.html?id=field-ui-patterns--${locale}&viewMode=story`);
+              const trigger=page.getByRole('button',{name:ar?'افتح الإعدادات':'Open settings'});
+              await trigger.focus();await page.keyboard.press('Enter');
+              const dialog=page.getByRole('dialog',{name:ar?'الإعدادات':'Settings'});
+              await dialog.waitFor();assert.equal(await dialog.evaluate(e=>getComputedStyle(e).direction),ar?'rtl':'ltr');
+              assert.equal(await dialog.evaluate(e=>e.contains(document.activeElement)),true);
+              await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+              assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+              console.log(`WebKit ${locale}: keyboard tabs and native dialog direction/focus passed.`);
+              await page.close();
+            }
+          }finally{await browser.close();}
+          JS
+          node check.mjs
   react18-package:
     runs-on: ubuntu-latest
     timeout-minutes: 10
