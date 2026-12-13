@@ -134,3 +134,14 @@ test('pagination clamps changing totals and never emits an unavailable page', as
   }
   expect(change).not.toHaveBeenCalled();
 });
+
+test('range visible and spoken values stay within the actual native slider bounds',()=>{
+  const move=jest.fn();const format=(value:number)=>`${value} units`;
+  const view=(min:number,max:number,value:number)=><RangeField label="Volume" min={min} max={max} value={value} format={format} onChange={move}/>;
+  const {rerender}=render(view(0,10,25));const field=screen.getByRole('slider',{name:'Volume'});
+  expect(field).toHaveValue('10');expect(field).toHaveAttribute('aria-valuetext','10 units');expect(screen.getByText('10 units')).toBeVisible();
+  rerender(view(0,10,Number.NaN));expect(field).toHaveValue('5');expect(field).toHaveAttribute('aria-valuetext','5 units');
+  rerender(view(12,2,5));expect(field).toHaveValue('12');expect(field).toHaveAttribute('aria-valuetext','12 units');expect(field).toHaveAttribute('max','12');
+  rerender(view(0.25,2.75,1.5));expect(field).toHaveValue('1.5');expect(field).toHaveAttribute('aria-valuetext','1.5 units');
+  expect(move).not.toHaveBeenCalled();
+});
