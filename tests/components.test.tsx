@@ -23,3 +23,22 @@ test('tabs inherit RTL from the nearest theme and allow an explicit local direct
   rerender(view('ltr'));expect(first.closest('.fu-tabs')).toHaveAttribute('dir','ltr');await u.keyboard('{ArrowLeft}');expect(first).toHaveFocus();
   rerender(<Theme dir="rtl"><Theme dir="ltr"><Tabs label="Pages" items={tabs}/></Theme></Theme>);expect(screen.getByRole('tab',{name:'First'}).closest('.fu-tabs')).toHaveAttribute('dir','ltr');
 });
+
+test('tabs keep the selected item and its focus when items are reordered',async()=>{
+  const u=userEvent.setup();const {rerender}=render(<Tabs label="Pages" items={tabs}/>);
+  const second=screen.getByRole('tab',{name:'Second'});
+  await u.click(second);
+  rerender(<Tabs label="Pages" items={[tabs[1],tabs[2],tabs[0]]}/>);
+  expect(second).toHaveFocus();
+  expect(second).toHaveAttribute('aria-selected','true');
+  expect(screen.getByRole('tabpanel')).toHaveTextContent('Beta');
+  expect(second.getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id);
+  await u.keyboard('{ArrowRight}');
+  expect(screen.getByRole('tab',{name:'Third'})).toHaveFocus();
+  expect(screen.getByRole('tabpanel')).toHaveTextContent('Gamma');
+  rerender(<Tabs label="Pages" items={[tabs[1],tabs[0]]}/>);
+  expect(second).toHaveAttribute('aria-selected','true');
+  expect(screen.getByRole('tabpanel')).toHaveTextContent('Beta');
+  rerender(<Tabs label="Pages" items={[tabs[1],tabs[0],tabs[2]]}/>);
+  expect(second).toHaveAttribute('aria-selected','true');
+});
