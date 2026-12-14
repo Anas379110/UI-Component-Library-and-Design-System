@@ -178,3 +178,13 @@ test('native dialog close requests notify the owner, but prop-driven close does 
     expect(cb).toHaveBeenCalledTimes(1);
   }finally{[proto.showModal,proto.close]=saved;}
 });
+
+test('meter normalizes invalid bounds and values before they reach the native control',()=>{
+  render(<><MeterField label="Unknown" min={20} max={NaN} value={NaN}/><MeterField label="Reversed" min={80} max={30} value={70}/><MeterField label="High" min={NaN} max={10} value={Infinity}/></>);
+  for(const [label,min,max,value] of [['Unknown','20','100','20'],['Reversed','80','80','80'],['High','0','10','10']]){
+    const meter=screen.getByRole('meter',{name:label});
+    expect(meter).toHaveAttribute('min',min);
+    expect(meter).toHaveAttribute('max',max);
+    expect(meter).toHaveAttribute('value',value);
+  }
+});
