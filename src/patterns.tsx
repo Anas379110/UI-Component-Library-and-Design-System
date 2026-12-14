@@ -21,7 +21,11 @@ export function RangeField({label,min,max,value,format,onChange}:{label:string;m
   const text=format?.(actual);
   return <div className="fu-field"><label htmlFor={id}>{label}</label><input id={id} type="range" min={lower} max={upper} step={step} value={actual} aria-valuetext={text} onChange={e=>onChange(e.currentTarget.valueAsNumber)}/><output aria-hidden="true">{text??actual}</output></div>;
 }
-export function MeterField({label,min=0,max=100,value}:{label:string;min?:number;max?:number;value:number}){const id=useId();return <div className="fu-field"><label htmlFor={id}>{label}</label><meter id={id} min={min} max={max} value={Math.min(max,Math.max(min,value))}/></div>}
+export function MeterField({label,min=0,max=100,value}:{label:string;min?:number;max?:number;value:number}){
+  const id=useId(), lower=Number.isFinite(min)?min:0, upper=Math.max(lower,Number.isFinite(max)?max:100);
+  const actual=Number.isNaN(value)?lower:Math.min(upper,Math.max(lower,value));
+  return <div className="fu-field"><label htmlFor={id}>{label}</label><meter id={id} min={lower} max={upper} value={actual}/></div>;
+}
 export function Pagination({label,previous,next,current,total,onChange}:{label:string;previous:string;next:string;current:number;total:number;onChange:(page:number)=>void}){
   const pages=Number.isSafeInteger(total)&&total>0?total:0;
   const page=pages===0?0:Math.min(pages,Math.max(1,Number.isFinite(current)?Math.trunc(current):1));
