@@ -41,5 +41,23 @@ try{
     export const toggle=createElement(ToggleButton,{pressed:false,onToggle:()=>{},children:'Pin'});
   `);
   run(process.execPath,[resolve('node_modules/typescript/bin/tsc'),'--noEmit','--strict','--module','NodeNext','--moduleResolution','NodeNext','--target','ES2022','types.mts'],workspace);
-  console.log('Local tarball smoke passed: 61 named exports, SSR, types and CSS subpath. No publication.');
+  // Build a production consumer against the packed package, not the source tree.
+  // QuoteBlock has a distinct class in the JS implementation, so its absence
+  // in the emitted JS verifies that this unused component was eliminated.
+  await writeFile(join(workspace,'index.html'), '<div id="app"></div><script type="module" src="/consumer.js"></script>');
+  await writeFile(join(workspace,'consumer.js'), `
+    import React from 'react';
+    import {createRoot} from 'react-dom/client';
+    import {Theme, ToggleButton} from ${JSON.stringify(manifest.name)};
+    import ${JSON.stringify(`${manifest.name}/theme.css`)};
+    createRoot(document.getElementById('app')).render(React.createElement(Theme,{mode:'dark',dir:'rtl',lang:'ar'},React.createElement(ToggleButton,{pressed:true,onToggle:()=>{}},'مراجعة')));
+  `);
+  const {build}=await import('vite');
+  const buildOutput=await build({root:workspace,configFile:false,logLevel:'silent',build:{write:false,minify:false}});
+  const assets=Array.isArray(buildOutput)?buildOutput.flatMap(result=>result.output):buildOutput.output;
+  const scripts=assets.filter(asset=>asset.type==='chunk').map(asset=>asset.code).join('\n');
+  assert.match(scripts,/fu-toggle-button/,'The imported component should remain in the production bundle');
+  assert.doesNotMatch(scripts,/fu-quote/,'An unused component should be eliminated from the production JavaScript');
+  assert.ok(assets.some(asset=>asset.type==='asset'&&asset.fileName.endsWith('.css')&&String(asset.source).includes('.fu-toggle-button')),'Explicit CSS import should survive the production build');
+  console.log('Local tarball smoke passed: 61 named exports, SSR, types, CSS, and production tree-shaking. No publication.');
 }finally{await rm(workspace,{recursive:true,force:true});}
