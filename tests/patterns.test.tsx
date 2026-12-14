@@ -157,3 +157,24 @@ test('accordion keeps accessible relationships stable when translated sections r
   expect(initialPanelId).not.toMatch(/\s/);expect(panel).toHaveTextContent('نص التفاصيل');
   await userEvent.keyboard('{Enter}');expect(change).toHaveBeenLastCalledWith(null);
 });
+
+test('native dialog close requests notify the owner, but prop-driven close does not',()=>{
+  const proto=HTMLDialogElement.prototype;
+  const saved=[proto.showModal,proto.close];
+  proto.showModal=function(){this.setAttribute('open','')};
+  proto.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'));};
+  try{
+    const cb=jest.fn();
+    const view=(open:boolean)=><Dialog open={open} title="Settings" closeLabel="Close" onClose={cb}>Panel</Dialog>;
+    const {rerender}=render(view(true));
+    const dialog=screen.getByRole('dialog',{name:'Settings'}) as HTMLDialogElement;
+    dialog.close();
+    expect(cb).toHaveBeenCalledTimes(1);
+    rerender(view(false));
+    rerender(view(true));
+    expect(dialog).toHaveAttribute('open');
+    rerender(view(false));
+    expect(dialog).not.toHaveAttribute('open');
+    expect(cb).toHaveBeenCalledTimes(1);
+  }finally{[proto.showModal,proto.close]=saved;}
+});
