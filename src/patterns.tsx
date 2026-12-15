@@ -112,7 +112,12 @@ export function SortHeader({label,direction,onToggle}:{label:string;direction?:'
 export function SelectionCheckbox({label,state,onChange,disabled}:{label:string;state:'none'|'some'|'all';onChange:(checked:boolean)=>void;disabled?:boolean}){
   const ref=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(ref.current)ref.current.indeterminate=state==='some';},[state]);
-  return <input ref={ref} className="fu-selection-checkbox" type="checkbox" aria-label={label} checked={state==='all'} disabled={disabled} onChange={e=>onChange(e.currentTarget.checked)}/>;
+  return <input ref={ref} className="fu-selection-checkbox" type="checkbox" aria-label={label} checked={state==='all'} disabled={disabled} onChange={e=>{
+    const target=e.currentTarget,checked=target.checked;
+    // Native activation clears indeterminate before dispatching change.
+    target.indeterminate=state==='some';
+    onChange(checked);
+  }}/>;
 }
 export function SelectionActions({label,summary,children}:{label:string;summary:string;children:ReactNode}){
   return <div className="fu-selection-actions" role="group" aria-label={label}><p role="status" aria-atomic="true">{summary}</p><div className="fu-button-group">{children}</div></div>;
