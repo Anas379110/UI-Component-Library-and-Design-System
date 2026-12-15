@@ -188,3 +188,25 @@ test('meter normalizes invalid bounds and values before they reach the native co
     expect(meter).toHaveAttribute('value',value);
   }
 });
+
+
+test('a mixed selection stays mixed until its controlling state changes', async()=>{
+  const user=userEvent.setup(); const onChange=jest.fn();
+  const view=(state:'none'|'some'|'all')=><SelectionCheckbox label="تحديد الكل" state={state} onChange={onChange}/>;
+  const {rerender}=render(view('some'));
+  const checkbox=screen.getByRole('checkbox',{name:'تحديد الكل'});
+  expect(checkbox).toBePartiallyChecked();
+  await user.tab();
+  await user.keyboard(' ');
+  expect(onChange).toHaveBeenLastCalledWith(true);
+  expect(checkbox).toBePartiallyChecked();
+  await user.click(checkbox);
+  expect(onChange.mock.calls).toEqual([[true],[true]]);
+  expect(checkbox).toBePartiallyChecked();
+  rerender(view('all'));
+  expect(checkbox).toBeChecked();
+  expect(checkbox).not.toBePartiallyChecked();
+  rerender(view('none'));
+  expect(checkbox).not.toBeChecked();
+  expect(checkbox).not.toBePartiallyChecked();
+});
