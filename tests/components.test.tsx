@@ -60,3 +60,20 @@ test('tab and panel IDs are unique across instances and safe with multilingual i
     expect(panel).toHaveAttribute('aria-labelledby',tab.id);
   }
 });
+
+test('tabs restore focus when the focused tab is removed without stealing outside focus',async()=>{
+  const u=userEvent.setup();
+  const view=(items:typeof tabs)=><><button>Outside tabs</button><Tabs label="Pages" items={items}/></>;
+  const {rerender}=render(view(tabs));
+  await u.click(screen.getByRole('tab',{name:'Second'}));
+  rerender(view([tabs[0],tabs[2]]));
+  const fallback=screen.getByRole('tab',{name:'First'});
+  expect(fallback).toHaveFocus();
+  expect(fallback).toHaveAttribute('aria-selected','true');
+  await u.keyboard('{ArrowRight}');
+  expect(screen.getByRole('tab',{name:'Third'})).toHaveFocus();
+  const outside=screen.getByRole('button',{name:'Outside tabs'});
+  await u.click(outside);
+  rerender(view([tabs[0]]));
+  expect(outside).toHaveFocus();
+});
