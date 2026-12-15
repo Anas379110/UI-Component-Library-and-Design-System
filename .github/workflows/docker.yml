@@ -110,7 +110,23 @@ jobs:
               assert.equal(await dialog.evaluate(e=>e.contains(document.activeElement)),true);
               await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
               assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
-              console.log(`WebKit ${locale}: keyboard tabs and native dialog direction/focus passed.`);
+              await page.goto(`${base}/iframe.html?id=field-ui-queue--${locale}&viewMode=story`);
+              const selectAll=page.getByRole('checkbox',{name:ar?'حدّد العناصر المعروضة':'Select visible items',exact:true});
+              const firstRow=page.getByRole('checkbox',{name:ar?'حدّد قائمة التنقل':'Select Navigation menu',exact:true});
+              const status=page.getByRole('status');
+              const snapshot=()=>selectAll.evaluate(e=>({checked:e.checked,mixed:e.indeterminate}));
+              const numeral=n=>new Intl.NumberFormat(ar?'ar-SY':'en').format(n);
+              assert.deepEqual(await snapshot(),{checked:false,mixed:false});
+              await firstRow.click();
+              assert.deepEqual(await snapshot(),{checked:false,mixed:true});
+              assert.ok((await status.innerText()).endsWith(numeral(1)));
+              await selectAll.focus();await page.keyboard.press('Space');
+              assert.deepEqual(await snapshot(),{checked:true,mixed:false});
+              assert.ok((await status.innerText()).endsWith(numeral(3)));
+              await selectAll.click();
+              assert.deepEqual(await snapshot(),{checked:false,mixed:false});
+              assert.ok((await status.innerText()).endsWith(numeral(0)));
+              console.log(`WebKit ${locale}: tabs, dialog and mixed queue selection passed.`);
               await page.close();
             }
           }finally{await browser.close();}
