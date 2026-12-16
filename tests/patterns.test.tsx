@@ -210,3 +210,24 @@ test('a mixed selection stays mixed until its controlling state changes', async(
   expect(checkbox).not.toBeChecked();
   expect(checkbox).not.toBePartiallyChecked();
 });
+test('range field tolerates non-finite bounds and falls back to the midpoint',()=>{
+  const move=jest.fn();
+  render(<><RangeField label="Loose" min={NaN} max={NaN} value={NaN} onChange={move}/><RangeField label="Reversed" min={50} max={30} value={80} onChange={move}/><RangeField label="Fine" min={0} max={1} value={0.5} onChange={move}/></>);
+  const loose=screen.getByRole('slider',{name:'Loose'}) as HTMLInputElement;
+  expect(loose.min).toBe('0');expect(loose.max).toBe('100');expect(loose.value).toBe('50');expect(loose.step).toBe('1');
+  const reversed=screen.getByRole('slider',{name:'Reversed'}) as HTMLInputElement;
+  expect(reversed.min).toBe('50');expect(reversed.max).toBe('50');expect(reversed.value).toBe('50');
+  const fine=screen.getByRole('slider',{name:'Fine'}) as HTMLInputElement;
+  expect(fine.step).toBe('any');
+});
+test('pagination clamps totals and current pages to safe integers',async()=>{
+  const page=jest.fn();
+  const {rerender}=render(<Pagination label="P" previous="Prev" next="Next" current={3} total={0} onChange={page}/>);
+  expect(screen.getByText('0 / 0')).not.toHaveAttribute('aria-current');
+  expect(screen.getByText('Prev')).toBeDisabled();expect(screen.getByText('Next')).toBeDisabled();
+  rerender(<Pagination label="P" previous="Prev" next="Next" current={1.9} total={4} onChange={page}/>);
+  expect(screen.getByText('1 / 4')).toHaveAttribute('aria-current','page');
+  await userEvent.click(screen.getByText('Next'));expect(page).toHaveBeenCalledWith(2);
+  rerender(<Pagination label="P" previous="Prev" next="Next" current={NaN} total={2.5} onChange={page}/>);
+  expect(screen.getByText('0 / 0')).toBeInTheDocument();
+});
