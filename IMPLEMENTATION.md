@@ -18,7 +18,7 @@ import '@anas379110/field-ui/theme.css';
 </Theme>
 ```
 
-`Theme` scopes the CSS properties and sets text direction and language for its descendants. `Tabs` inherits the nearest `Theme` direction so keyboard arrows match it. Pass `dir` to `Tabs` only to override the direction for that tab list. Set direction on your own portal roots when they render outside the theme wrapper. Browser-native date field formatting follows the browser's locale; setting the wrapper language does not force the date control's display format.
+`Theme` scopes the CSS properties and sets text direction and language for its descendants. `Tabs` inherits the nearest `Theme` direction so keyboard arrows match it. Pass `dir` to `Tabs` only to override the direction for that tab list. If a focused tab or its panel is removed, focus returns to the selected remaining tab. Removing tabs does not move focus already outside the tab set. Set direction on your own portal roots when they render outside the theme wrapper. Browser-native date field formatting follows the browser's locale; setting the wrapper language does not force the date control's display format.
 
 ## Form and keyboard behavior
 
