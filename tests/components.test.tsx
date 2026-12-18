@@ -77,3 +77,23 @@ test('tabs restore focus when the focused tab is removed without stealing outsid
   rerender(view([tabs[0]]));
   expect(outside).toHaveFocus();
 });
+
+test.each(['ltr','rtl'] as const)('returns focus when a focused tab panel is removed in %s',async dir=>{
+  const u=userEvent.setup();
+  const items=[{...tabs[0],content:<button>First action</button>},{...tabs[1],content:<button>Second action</button>},tabs[2]];
+  const view=(next:typeof items)=><><button>Outside tabs</button><Tabs dir={dir} label="Sections" items={next}/></>;
+  const {rerender}=render(view(items));
+  const second=screen.getByRole('tab',{name:'Second'});
+  await u.click(second);
+  await u.tab();expect(screen.getByRole('tabpanel')).toHaveFocus();
+  await u.tab();expect(screen.getByRole('button',{name:'Second action'})).toHaveFocus();
+  rerender(view([items[0],items[2]]));
+  const first=screen.getByRole('tab',{name:'First'});
+  expect(first).toHaveFocus();expect(first).toHaveAttribute('aria-selected','true');
+  await u.keyboard(dir==='rtl'?'{ArrowLeft}':'{ArrowRight}');
+  expect(screen.getByRole('tab',{name:'Third'})).toHaveFocus();
+  await u.tab();expect(screen.getByRole('tabpanel')).toHaveFocus();
+  rerender(view([items[0]]));expect(first).toHaveFocus();
+  await u.click(screen.getByRole('button',{name:'Outside tabs'}));
+  rerender(view([]));expect(screen.getByRole('button',{name:'Outside tabs'})).toHaveFocus();
+});
